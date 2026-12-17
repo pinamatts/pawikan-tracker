@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Moderator desk · Pawikan Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=2">
+<style>
+  body{background:var(--sand)}
+  .desk{width:min(1000px,100% - 1.5rem);margin:1.5rem auto 4rem}
+  .tabs{display:flex;gap:.3rem;overflow-x:auto;margin:1rem 0 1.2rem;scrollbar-width:none}
+  .tabs button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:.55rem .9rem;font:600 .85rem var(--sans);cursor:pointer;white-space:nowrap}
+  .tabs button[aria-selected=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .tabs .ct{font-family:var(--mono);background:var(--coral);color:#fff;border-radius:99px;padding:0 .4rem;margin-left:.3rem;font-size:.72rem}
+  .item{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:1rem;margin-bottom:.8rem;display:grid;gap:.6rem}
+  .item.pending{border-left:4px solid var(--coral)}
+  .item .meta{font-size:.82rem;color:var(--mute)}
+  .item img.ph{max-width:220px;border-radius:10px}
+  .st{font:600 .68rem/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;padding:.3rem .45rem;border-radius:6px;background:var(--sand-2)}
+  .st.pending{background:var(--coral-soft);color:#7e2f1c}.st.verified,.st.approved{background:var(--sea-soft);color:#1d4f45}
+  .mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.5rem}
+  .mini label{font-size:.75rem;margin-bottom:.15rem}
+  .mini input,.mini select,.mini textarea{padding:.45rem .55rem;font-size:15px}
+  table.t{width:100%;border-collapse:collapse;background:#fff;border-radius:var(--r);overflow:hidden;font-size:.88rem}
+  table.t td,table.t th{padding:.5rem .6rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  table.t input{padding:.35rem .45rem;font-size:14px}
+  .qrimg{width:150px;height:150px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px}
+  .payee{font-family:var(--mono);font-size:.9rem;background:var(--sea-soft);padding:.4rem .6rem;border-radius:8px;display:inline-block}
+  pre.payload{white-space:pre-wrap;word-break:break-all;font-size:.7rem;color:var(--mute);margin:0;max-height:5rem;overflow:auto}
+  #toast{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);background:var(--ink);color:#fff;padding:.7rem 1.1rem;border-radius:99px;font-size:.88rem;display:none;z-index:9}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="brand" href="./">Pawikan Tracker <small style="font-family:var(--mono);font-size:.7rem;color:#9fb7b6">· moderator desk</small></a><nav class="nav"><a href="./" target="_blank">Open public page</a><a href="#" id="logout" hidden>Sign out</a></nav></div></header>
+
+<div class="desk">
+  <form class="form" id="login" style="max-width:420px;margin:3rem auto">
+    <h2 style="margin-top:0">Moderator sign-in</h2>
+    <label for="pass">Passphrase</label>
+    <input id="pass" type="password" autocomplete="current-password" required>
+    <div class="row" style="margin-top:1rem"><button class="btn" type="submit">Sign in</button></div>
+    <div class="msg" id="login-msg"></div>
+  </form>
+
+  <div id="app" hidden>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-t="reports" aria-selected="true">Reports <span class="ct" id="ct-r" hidden></span></button>
+      <button role="tab" data-t="orgs">Donations <span class="ct" id="ct-o" hidden></span></button>
+      <button role="tab" data-t="counts">Count updates</button>
+      <button role="tab" data-t="towns">Towns</button>
+      <button role="tab" data-t="text">Page text</button>
+    </div>
+    <div id="pane"></div>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+<script src="vendor/jsQR.js"></script>
+<script src="admin.js?v=1"></script>
+</body>
+</html>
