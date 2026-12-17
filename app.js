@@ -28,7 +28,7 @@ const SPECIES = [
   ['unidentified', 'Not identified', 'var(--sp-unk)'],
 ];
 
-let DATA = null;
+let DATA = null, MARKS = [], TOTAL = 0;
 
 function latestBy(list) {
   return [...list].sort((a, b) => a.as_of < b.as_of ? -1 : a.as_of > b.as_of ? 1 : a.cumulative - b.cumulative).at(-1);
@@ -42,24 +42,34 @@ function render(d) {
   const last = latestBy(rom);
 
   // headline
-  $('#big-n').textContent = last ? last.cumulative : '–';
+  countTo($('#big-n'), last ? last.cumulative : 0, 1600);
   $('#tl-latest').textContent = last ? last.cumulative : '–';
   if (last) {
     const u = safeUrl(last.source_url);
     $('#asof').innerHTML = `As of ${esc(fmtDate(last.as_of))}, per ${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(last.source_name || host(u))}</a>` : esc(last.source_name || 'official reports')}.${last.note ? ' ' + esc(last.note) : ''}`;
   }
   const first = meta.first_date?.date || '2026-11-27';
-  $('#first-date').textContent = fmtDate(first, { day: 'numeric', month: 'short', year: 'numeric' });
+  $('#tag-text').textContent = `Sibuyan Sea · since ${fmtDate(first)} · updated ${fmtDate(last?.as_of || first, { day: 'numeric', month: 'short' })}`;
   const days = Math.max(1, Math.floor((Date.now() - new Date(first + 'T00:00:00+08:00')) / 864e5));
 
   const areas = {};
   d.counts.filter(c => c.area !== 'Romblon').forEach(c => { areas[c.area] = latestBy([...(areas[c.area] ? [areas[c.area]] : []), c]); });
-  const chips = [`<span class="chip"><b>${days}</b> days since the first reported strandings</span>`];
-  Object.values(areas).forEach(a => chips.push(`<span class="chip"><b>+${a.cumulative}</b> in ${esc(a.area)}</span>`));
-  chips.push(`<span class="chip alert">Cause: <b>${esc(meta.status?.cause || 'unknown')}</b></span>`);
-  $('#chips').innerHTML = chips.join('');
+  const outside = Object.values(areas).reduce((n, a) => n + (a.cumulative || 0), 0);
+  const romTowns = d.towns.filter(t => (t.province || 'Romblon') === 'Romblon' && t.count > 0).length;
+  const sp = meta.species;
+  const greenShare = sp?.green && sp?.of_total ? Math.round(sp.green / sp.of_total * 100) : null;
+  const stats = [
+    [days, 'days since the first reported stranding'],
+    [romTowns, 'Romblon towns with an official count'],
+    [outside, `more found outside Romblon (${Object.values(areas).map(a => esc(a.area)).join(', ')})`],
+    ...(greenShare ? [[greenShare, '% of those identified so far are green sea turtles', '%']] : []),
+  ];
+  $('#stats').innerHTML = stats.map(([v, k, suf]) => `<div class="stat"><div class="v"><span data-count="${v}">0</span>${suf || ''}</div><div class="k">${k.replace(/^% /, '')}</div></div>`).join('');
+  renderBelt(d.towns);
+  if ($('#stats').classList.contains('in')) $('#stats').querySelectorAll('[data-count]').forEach(c => countTo(c, +c.dataset.count));
 
   renderMarks(last?.cumulative || 0, meta.species);
+  $('#tally-cap').textContent = `turtles found dead in Romblon as of ${fmtDate(last?.as_of || first, { day: 'numeric', month: 'short' })}. Colour shows the species, where experts have named it.`;
   renderChart(rom, first);
   renderTimeline(d.counts);
   renderMap(d.towns, d.reports);
@@ -84,12 +94,12 @@ function renderMarks(total, sp) {
     });
   }
   if (total - used > 0) {
-    for (let i = used; i < total; i++) cells.push('#ffffff2e');
-    legend.push(`<span><i style="background:#ffffff2e;outline:1px solid #ffffff55"></i>Not yet classified <span class="mono">${total - used}</span></span>`);
+    for (let i = used; i < total; i++) cells.push('var(--sp-none)');
+    legend.push(`<span><i style="background:var(--sp-none)"></i>Not yet classified <span class="mono">${total - used}</span></span>`);
   }
-  box.innerHTML = cells.map((c, i) => `<span class="mark" style="background:${c};animation-delay:${Math.min(i * 5, 1400)}ms"></span>`).join('');
+  box.innerHTML = cells.map(c => `<span class="mark" style="background:${c}"></span>`).join('');
   $('#legend').innerHTML = legend.join('');
-  $('#marks-asof').textContent = sp?.as_of ? 'species as of ' + fmtDate(sp.as_of, { day: 'numeric', month: 'short' }) : '';
+  MARKS = [...box.children]; TOTAL = total; pinTick();
   box.setAttribute('aria-label', `${total} marks, one per turtle found dead in Romblon`);
 }
 
@@ -116,7 +126,7 @@ function renderChart(rom, first) {
   const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.as_of).toFixed(1)},${y(p.cumulative).toFixed(1)}`).join(' ');
   const gap = `M${x(first)},${y(0)} L${x(pts[0].as_of).toFixed(1)},${y(pts[0].cumulative).toFixed(1)}`;
   const area = line + ` L${x(pts.at(-1).as_of).toFixed(1)},${y(0)} L${x(pts[0].as_of).toFixed(1)},${y(0)} Z`;
-  const gapLbl = `<text class="axis" x="${(x(first) + x(pts[0].as_of)) / 2}" y="${y(pts[0].cumulative / 2) - 14}" text-anchor="middle" style="font:italic 12px var(--sans);fill:var(--mute)">No counts published before ${fmtDate(pts[0].as_of, { day: 'numeric', month: 'short' })}</text>`;
+  const gapLbl = `<text class="note" x="${(x(first) + x(pts[0].as_of)) / 2}" y="${y(pts[0].cumulative / 2) - 14}" text-anchor="middle">No counts published before ${fmtDate(pts[0].as_of, { day: 'numeric', month: 'short' })}</text>`;
   const dots = pts.map(p => {
     const u = safeUrl(p.source_url);
     const dot = `<circle class="pt" cx="${x(p.as_of)}" cy="${y(p.cumulative)}" r="5.5"><title>${p.cumulative} as of ${fmtDate(p.as_of)}${p.source_name ? ' · ' + esc(p.source_name) : ''}</title></circle>
@@ -124,16 +134,15 @@ function renderChart(rom, first) {
     return u ? `<a href="${esc(u)}" target="_blank" rel="noopener" aria-label="${p.cumulative} on ${fmtDate(p.as_of)}, open source">${dot}</a>` : dot;
   }).join('');
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cumulative pawikan deaths in Romblon over time">
-    <defs><linearGradient id="areaFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c4553a" stop-opacity=".22"/><stop offset="1" stop-color="#c4553a" stop-opacity="0"/></linearGradient></defs>
-    <g class="grid">${grid}</g><g class="axis">${axis}</g><path class="area" d="${area}"/><path d="${gap}" fill="none" stroke="#c4553a" stroke-width="1.6" stroke-dasharray="3 6" opacity=".6"/>${gapLbl}<path class="line" d="${line}"/>${dots}</svg>`;
+    <g class="grid">${grid}</g><g class="axis">${axis}</g><path class="area" d="${area}"/><path d="${gap}" fill="none" stroke="#d0613f" stroke-width="1.5" stroke-dasharray="2 6" stroke-linecap="round" opacity=".7"/>${gapLbl}<path class="line" d="${line}"/>${dots}</svg>`;
 }
 
 function renderTimeline(counts) {
   const rows = [...counts].sort((a, b) => a.as_of > b.as_of ? -1 : a.as_of < b.as_of ? 1 : b.cumulative - a.cumulative);
-  $('#timeline').innerHTML = rows.map(c => {
+  $('#timeline').innerHTML = rows.map((c, i) => {
     const u = safeUrl(c.source_url);
     const src = c.source_name || host(u) || 'Source';
-    return `<li><span class="d">${esc(fmtDate(c.as_of))}</span><span class="c">${c.cumulative}<span class="area">${esc(c.area)}</span></span>
+    return `<li${i === 0 ? ' class="lead"' : ''}><span class="d">${esc(fmtDate(c.as_of))}</span><span class="c">${c.cumulative}<span class="area">${esc(c.area)}</span></span>
       <span>${c.note ? esc(c.note) + ' ' : ''}<span class="src">${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(src)}</a>` : esc(src)}</span></span></li>`;
   }).join('');
 }
@@ -143,7 +152,8 @@ function renderMap(towns, reports) {
   if (!window.L) return;
   if (!map) {
     map = L.map('map', { scrollWheelZoom: false, attributionControl: true }).setView([12.45, 122.35], 8);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 16, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors' }).addTo(map);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, pane: 'overlayPane' }).addTo(map);
   }
   const max = Math.max(1, ...towns.map(t => t.count || 0));
   const bounds = [];
@@ -151,14 +161,14 @@ function renderMap(towns, reports) {
     const romblon = (t.province || 'Romblon') === 'Romblon';
     const n = t.count || 0;
     const r = n ? 7 + Math.sqrt(n / max) * 26 : 5;
-    const col = romblon ? '#c4553a' : '#3b4a63';
-    L.circleMarker([t.lat, t.lng], { radius: r, color: col, weight: 1.5, fillColor: col, fillOpacity: n ? .42 : .12 })
+    const col = romblon ? '#d0613f' : '#8796b3';
+    L.circleMarker([t.lat, t.lng], { radius: r, color: col, weight: 1.5, fillColor: col, fillOpacity: n ? .38 : .1 })
       .addTo(map)
       .bindPopup(`<b>${esc(t.name)}</b>${romblon ? '' : ', ' + esc(t.province)}<br>${n ? `<span class="mono">${n}</span> found dead` : 'No figure published yet'}${t.as_of ? `<br><span style="color:#6c6a62">as of ${fmtDate(t.as_of)}</span>` : ''}${safeUrl(t.source_url) ? `<br><a href="${esc(t.source_url)}" target="_blank" rel="noopener">Source</a>` : ''}`);
     bounds.push([t.lat, t.lng]);
   });
   reports.filter(r => r.lat && r.lng).forEach(r => {
-    L.circleMarker([r.lat, r.lng], { radius: 6, color: '#fff', weight: 2, fillColor: '#2f7a6b', fillOpacity: 1 })
+    L.circleMarker([r.lat, r.lng], { radius: 6, color: '#fff', weight: 2, fillColor: '#4f9c7f', fillOpacity: 1 })
       .addTo(map)
       .bindPopup(`<b>${esc(r.town || 'Community report')}</b><br>${esc(r.place || '')}<br>${r.n > 1 ? r.n + ' turtles, ' : ''}${esc(condLabel(r.condition))}${r.species_guess ? ', ' + esc(r.species_guess) : ''}<br><span style="color:#6c6a62">Seen ${fmtDate(r.seen_on)}</span>${r.note ? `<br>${esc(r.note)}` : ''}${r.photo?.startsWith('data:image/') ? `<img src="${r.photo}" alt="Reported turtle">` : ''}`);
   });
@@ -170,8 +180,9 @@ function renderTowns(towns) {
   const rows = towns.filter(t => (t.province || 'Romblon') === 'Romblon');
   const others = towns.filter(t => (t.province || 'Romblon') !== 'Romblon');
   const max = Math.max(1, ...towns.map(t => t.count || 0));
-  const tr = t => `<tr><td>${esc(t.name)}${(t.province || 'Romblon') !== 'Romblon' ? `<span class="src">, ${esc(t.province)}</span>` : ''}${t.count ? `<div class="bar" style="width:${(t.count / max * 100).toFixed(0)}%;${(t.province || 'Romblon') !== 'Romblon' ? 'background:#3b4a63' : ''}"></div>` : ''}</td><td class="mono">${t.count ?? '–'}</td></tr>`;
-  $('#town-rows').innerHTML = rows.map(tr).join('') + (others.length ? `<tr><td colspan="2" class="eyebrow" style="padding-top:1rem">Outside Romblon</td></tr>` + others.map(tr).join('') : '');
+  const tr = t => { const out = (t.province || 'Romblon') !== 'Romblon';
+    return `<tr><td>${esc(t.name)}${out ? `<span class="prov">, ${esc(t.province)}</span>` : ''}${t.count ? `<div class="bar${out ? ' out' : ''}" style="width:${(t.count / max * 100).toFixed(0)}%"></div>` : ''}</td><td class="mono">${t.count ?? '–'}</td></tr>`; };
+  $('#town-rows').innerHTML = rows.map(tr).join('') + (others.length ? `<tr class="group"><td colspan="2">Outside Romblon</td></tr>` + others.map(tr).join('') : '');
   const withSrc = towns.find(t => t.count && t.source_url);
   const asof = towns.filter(t => t.as_of).map(t => t.as_of).sort().at(-1);
   $('#towns-src').innerHTML = withSrc ? `Town figures as of ${fmtDate(asof)}. <a href="${esc(safeUrl(withSrc.source_url))}" target="_blank" rel="noopener">Source</a>` : 'No official town-by-town breakdown has been published yet.';
@@ -194,8 +205,8 @@ function renderProbe(meta) {
   const facts = meta.investigation || [];
   $('#facts').innerHTML = facts.map(f => {
     const u = safeUrl(f.url);
-    return `<li>${f.k ? `<span class="k">${esc(f.k)}</span>` : ''}${esc(f.text)}${u ? ` <a class="src" href="${esc(u)}" target="_blank" rel="noopener">${esc(host(u))}</a>` : ''}</li>`;
-  }).join('') || '<li>No details yet.</li>';
+    return `<li><div>${f.k ? `<span class="k">${esc(f.k)}</span>` : ''}${esc(f.text)}${u ? ` <a class="src" href="${esc(u)}" target="_blank" rel="noopener">${esc(host(u))}</a>` : ''}</div></li>`;
+  }).join('') || '<li><div>No details yet.</div></li>';
 }
 
 function renderHotlines(list) {
@@ -208,6 +219,7 @@ function renderHotlines(list) {
 
 function renderOrgs(orgs) {
   if (!orgs.length) { $('#orgs').innerHTML = '<p class="empty">Verified organizations will appear here.</p>'; return; }
+  orgs = [...orgs].sort((a, b) => (b.qr_image ? 1 : 0) - (a.qr_image ? 1 : 0));
   $('#orgs').innerHTML = orgs.map(o => {
     const links = [
       safeUrl(o.donate_url) && `<a href="${esc(o.donate_url)}" target="_blank" rel="noopener"><b>Official donation page</b></a>`,
@@ -215,11 +227,13 @@ function renderOrgs(orgs) {
       safeUrl(o.website) && `<a href="${esc(o.website)}" target="_blank" rel="noopener">Website</a>`,
       safeUrl(o.proof_url) && o.proof_url !== o.donate_url && `<a href="${esc(o.proof_url)}" target="_blank" rel="noopener">${o.qr_image ? 'Where this QR is posted' : 'Source'}</a>`,
     ].filter(Boolean).join('');
-    const qr = o.qr_image?.startsWith('data:image/')
+    const hasQR = o.qr_image?.startsWith('data:image/');
+    const qr = hasQR
       ? `<div class="qrbox"><img src="${o.qr_image}" alt="Donation QR for ${esc(o.name)}" data-qr><div class="payee">Pays to<b>${esc(o.payee_from_qr || o.account_name || 'not readable')}</b><span class="src">${esc(o.channel || '')}${o.account_name && o.payee_from_qr && o.account_name !== o.payee_from_qr ? ' · registered as ' + esc(o.account_name) : ''}</span></div></div>`
       : `<div class="noqr">No donation QR verified yet. Donate through their official page${o.donate_url ? '' : ' or message them on Facebook'}.</div>`;
-    return `<article class="org"><div><span class="badge ${o.in_response ? '' : 'gen'}">${o.in_response ? 'Responding in Romblon' : 'Sea turtle conservation'}</span></div>
-      <h3>${esc(o.name)}</h3><p>${esc(o.role_text || '')}</p>${o.verified_note ? `<p class="src">${esc(o.verified_note)}</p>` : ''}${qr}<div class="links">${links}</div></article>`;
+    const kind = `<span class="kind${o.in_response ? ' resp' : ''}">${o.in_response ? 'Responding in Romblon' : 'Sea turtle conservation'}</span>`;
+    if (hasQR) return `<article class="org featured"><div class="stack">${kind}<h3>${esc(o.name)}</h3><p>${esc(o.role_text || '')}</p>${o.verified_note ? `<p class="src">${esc(o.verified_note)}</p>` : ''}<div class="links">${links}</div></div>${qr}</article>`;
+    return `<article class="org">${kind}<h3>${esc(o.name)}</h3><p>${esc(o.role_text || '')}</p>${o.verified_note ? `<p class="src">${esc(o.verified_note)}</p>` : ''}${qr}<div class="links">${links}</div></article>`;
   }).join('');
   document.querySelectorAll('[data-qr]').forEach(img => img.addEventListener('click', () => {
     const dlg = $('#qr-dlg'); $('img', dlg).src = img.src; dlg.showModal();
@@ -341,6 +355,57 @@ function setupOrg() {
     btn.disabled = false; btn.textContent = 'Send for verification';
   });
 }
+
+/* ---------- motion ---------- */
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ease = t => 1 - Math.pow(1 - t, 3);
+function countTo(el, to, ms = 1400) {
+  if (!el) return;
+  if (REDUCED || !to) { el.textContent = to; return; }
+  const t0 = performance.now();
+  const step = now => { const p = Math.min(1, (now - t0) / ms); el.textContent = Math.round(ease(p) * to); if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+
+function renderBelt(towns) {
+  const items = [...towns].filter(t => t.count > 0).sort((a, b) => b.count - a.count)
+    .map(t => `<span class="${(t.province || 'Romblon') !== 'Romblon' ? 'out' : ''}">${esc(t.name)}${(t.province || 'Romblon') !== 'Romblon' ? ', ' + esc(t.province) : ''}<b>${t.count}</b></span>`).join('');
+  $('#belt').innerHTML = items + `<span aria-hidden="true">Cause still unknown</span>` + items.replace(/<span/g, '<span aria-hidden="true"') + `<span aria-hidden="true">Cause still unknown</span>`;
+}
+
+const pinEl = $('#memorial'), stage = $('.stage', pinEl), tallyEl = $('#tally');
+let shown = -1;
+function pinTick() {
+  if (REDUCED) { MARKS.forEach(m => m.classList.add('on')); tallyEl.textContent = TOTAL; return; }
+  const r = pinEl.getBoundingClientRect();
+  const run = pinEl.offsetHeight - innerHeight;
+  const p = Math.min(1, Math.max(0, -r.top / run));
+  const zoom = Math.min(1, p / .35);
+  stage.style.setProperty('--z', (4 - 3 * ease(zoom)).toFixed(3));
+  stage.style.setProperty('--w', (.35 + .3 * ease(zoom)).toFixed(3));
+  stage.style.setProperty('--a1', Math.max(0, 1 - p / .18).toFixed(3));
+  stage.style.setProperty('--a2', Math.min(1, Math.max(0, (p - .2) / .12)).toFixed(3));
+  const n = Math.round(Math.min(1, Math.max(0, (p - .3) / .55)) * TOTAL);
+  if (n !== shown) {
+    MARKS.forEach((m, i) => m.classList.toggle('on', i < n));
+    tallyEl.textContent = n; shown = n;
+  }
+}
+
+let ticking = false;
+addEventListener('scroll', () => {
+  if (ticking) return; ticking = true;
+  requestAnimationFrame(() => { ticking = false; $('#top-bar').classList.toggle('solid', scrollY > innerHeight * .6); pinTick(); });
+}, { passive: true });
+addEventListener('resize', pinTick);
+
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  e.target.classList.add('in');
+  e.target.querySelectorAll('[data-count]').forEach(c => countTo(c, +c.dataset.count));
+  io.unobserve(e.target);
+}), { threshold: 0, rootMargin: '0px 0px -12% 0px' });
+document.querySelectorAll('[data-reveal]').forEach(el => io.observe(el));
 
 setupReport();
 setupOrg();
