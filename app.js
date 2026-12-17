@@ -49,7 +49,7 @@ function render(d) {
     $('#asof').innerHTML = `As of ${esc(fmtDate(last.as_of))}, per ${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(last.source_name || host(u))}</a>` : esc(last.source_name || 'official reports')}.${last.note ? ' ' + esc(last.note) : ''}`;
   }
   const first = meta.first_date?.date || '2026-11-27';
-  $('#tag-text').textContent = `Sibuyan Sea · since ${fmtDate(first)} · updated ${fmtDate(last?.as_of || first, { day: 'numeric', month: 'short' })}`;
+  $('#tag-text').textContent = `Sibuyan Sea · since ${fmtDate(first)} · checked ${fmtChecked(meta.status) || fmtDate(last?.as_of || first, { day: 'numeric', month: 'short' })}`;
   const days = Math.max(1, Math.floor((Date.now() - new Date(first + 'T00:00:00+08:00')) / 864e5));
 
   const areas = {};
@@ -76,6 +76,9 @@ function render(d) {
   renderTowns(d.towns);
   renderSpecies(meta.species);
   renderProbe(meta);
+  renderFeed(meta.updates || [], meta.status);
+  renderSuspects(meta.suspects || []);
+  if (meta.volunteer?.text) { $('#vol-text').textContent = meta.volunteer.text; $('#act-vol').classList.add('on'); }
   renderHotlines(meta.hotlines || []);
   renderOrgs(d.orgs);
   renderSources(d, meta);
@@ -207,6 +210,41 @@ function renderProbe(meta) {
     const u = safeUrl(f.url);
     return `<li><div>${f.k ? `<span class="k">${esc(f.k)}</span>` : ''}${esc(f.text)}${u ? ` <a class="src" href="${esc(u)}" target="_blank" rel="noopener">${esc(host(u))}</a>` : ''}</div></li>`;
   }).join('') || '<li><div>No details yet.</div></li>';
+}
+
+function fmtChecked(st) {
+  const t = st?.checked_at ? new Date(st.checked_at) : null;
+  if (!t || isNaN(t)) return st?.updated ? fmtDate(st.updated, { day: 'numeric', month: 'short' }) : '';
+  return t.toLocaleString('en-PH', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' });
+}
+
+function renderFeed(items, st) {
+  const c = fmtChecked(st);
+  $('#checked').textContent = c ? `Last checked ${c}.` : '';
+  const sorted = [...items].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const newest = sorted[0]?.date;
+  const li = (u, hidden) => { const url = safeUrl(u.url);
+    return `<li class="${u.date === newest ? 'new' : ''}"${hidden ? ' hidden' : ''}><span class="d">${esc(fmtDate(u.date, { day: 'numeric', month: 'short' }))}</span><div class="t">${esc(u.text)}<span class="s">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(u.src || host(url))}</a>` : esc(u.src || '')}</span></div></li>`; };
+  $('#feed').innerHTML = sorted.map((u, i) => li(u, i >= 6)).join('') || '<li><span class="d"></span><div class="t">No updates yet.</div></li>';
+  const more = $('#feed-more');
+  more.hidden = sorted.length <= 6;
+  more.onclick = () => { $('#feed').querySelectorAll('li[hidden]').forEach(l => l.hidden = false); more.hidden = true; };
+}
+
+const SUS_LABEL = { lead: 'Leading lead', checking: 'Being checked', pending: 'Waiting on lab results', ruled_out: 'Ruled out', confirmed: 'Confirmed' };
+const SUS_ORDER = { confirmed: 0, lead: 1, checking: 2, pending: 3, ruled_out: 4 };
+function renderSuspects(list) {
+  const sorted = [...list].sort((a, b) => (SUS_ORDER[a.status] ?? 5) - (SUS_ORDER[b.status] ?? 5));
+  $('#suspect-list').innerHTML = sorted.map((x, i) => {
+    const url = safeUrl(x.url);
+    const top = i === 0 && (x.status === 'lead' || x.status === 'confirmed');
+    const ul = (arr, cls, lbl) => arr?.length ? `<div class="${cls}"><p class="lbl">${lbl}</p><ul>${arr.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '';
+    const head = `<span class="chip ${esc(x.status)}">${SUS_LABEL[x.status] || esc(x.status)}</span><h3>${esc(x.name)}</h3>`;
+    const body = ul(x.for, 'for', 'Pointing to it') + `<div>${ul(x.against, 'against', 'Against it')}${x.next ? `<p class="lbl" style="margin-top:${x.against?.length ? 16 : 0}px">What would settle it</p><p class="next">${esc(x.next)}</p>` : ''}</div>`;
+    const by = `<p class="by">${x.who ? `Raised by ${esc(x.who)}` : ''}${url ? ` · <a href="${esc(url)}" target="_blank" rel="noopener">${esc(host(url))}</a>` : ''}</p>`;
+    return `<article class="sus${top ? ' big' : ''}${x.status === 'ruled_out' ? ' is-out' : ''}" data-reveal>${top ? `<div class="head">${head}</div>` : head}${body}${by}</article>`;
+  }).join('');
+  $('#suspect-list').querySelectorAll('[data-reveal]').forEach(el => io.observe(el));
 }
 
 function renderHotlines(list) {
@@ -406,6 +444,11 @@ const io = new IntersectionObserver(es => es.forEach(e => {
   io.unobserve(e.target);
 }), { threshold: 0, rootMargin: '0px 0px -12% 0px' });
 document.querySelectorAll('[data-reveal]').forEach(el => io.observe(el));
+
+$('#share-btn')?.addEventListener('click', async e => {
+  const data = { title: 'Pawikan Tracker', text: 'What may be killing the pawikan around Romblon, and how to help. Every line links to its source.', url: location.origin + location.pathname };
+  try { if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(data.url); e.target.textContent = 'Link copied'; } } catch (_) {}
+});
 
 setupReport();
 setupOrg();

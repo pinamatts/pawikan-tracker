@@ -15,7 +15,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="img/hero.jpg" fetchpriority="high">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=7">
+<link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body class="loading">
 
@@ -23,11 +23,11 @@
   <div class="wrap">
     <a class="brand" href="#count"><i aria-hidden="true"></i>Pawikan Tracker</a>
     <nav class="nav" aria-label="Sections">
-      <a href="#memorial">Count</a>
-      <a href="#map-sec">Map</a>
-      <a href="#probe">Investigation</a>
+      <a href="#latest">Latest</a>
+      <a href="#suspects">Suspects</a>
       <a href="#found">Found one?</a>
-      <a class="cta" href="#donate">How to help</a>
+      <a href="#map-sec">Map</a>
+      <a class="cta" href="#help">How to help</a>
     </nav>
   </div>
 </header>
@@ -38,7 +38,7 @@
   <div class="shade"></div>
   <div class="wrap">
     <span class="tag"><span class="live" aria-hidden="true"></span><span id="tag-text">Sibuyan Sea · since 27 Nov 2026</span></span>
-    <h1 id="h1">Sea turtles keep washing up dead around Romblon. <span class="quiet">No one knows why yet.</span></h1>
+    <h1 id="h1">Sea turtles keep washing up dead around Romblon. <span class="quiet">Here's what may be killing them, and how you can help.</span></h1>
     <div class="count-row">
       <span class="count-n" id="big-n" data-count="0">0</span>
       <div class="count-cap">
@@ -47,14 +47,38 @@
       </div>
     </div>
     <div class="actions">
-      <a class="btn light" href="#found">Found one? What to do</a>
-      <a class="btn line" href="#donate">How to help</a>
+      <a class="btn light" href="#help">How you can help</a>
+      <a class="btn line" href="#suspects">What's killing them?</a>
     </div>
   </div>
   <span class="scroll-cue" aria-hidden="true">Scroll</span>
 </section>
 
 <div class="strip" aria-label="Turtles found dead, by town"><div class="belt" id="belt"></div></div>
+
+<section id="latest" aria-labelledby="h-latest">
+  <div class="wrap">
+    <p class="sec-no">01 · Latest</p>
+    <div class="sec-head" data-reveal>
+      <h2 id="h-latest">What changed this week</h2>
+      <p class="lede">We check the news and official posts every day and add only what a named source has said. <span id="checked"></span></p>
+    </div>
+    <ol class="feed" id="feed" data-reveal></ol>
+    <button class="btn line small" id="feed-more" hidden>Show all updates</button>
+  </div>
+</section>
+
+<section class="ink" id="suspects" aria-labelledby="h-sus">
+  <div class="wrap">
+    <p class="sec-no">02 · What's killing them?</p>
+    <div class="sec-head" data-reveal>
+      <h2 id="h-sus">What investigators suspect so far</h2>
+      <div><p class="status" id="cause-pill">No cause confirmed</p><p class="lede" id="status-text"></p></div>
+    </div>
+    <div class="suspects" id="suspect-list"></div>
+    <p class="src" style="margin-top:24px">A suspect becomes "confirmed" or "ruled out" here only when DENR, BFAR or the task force says so publicly.</p>
+  </div>
+</section>
 
 <section class="pin" id="memorial" aria-labelledby="h-mem">
   <div class="stage">
@@ -72,54 +96,51 @@
   </div>
 </section>
 
-<section aria-labelledby="h-tl">
+<section id="help" aria-labelledby="h-help">
   <div class="wrap">
-    <p class="sec-no">01 · The count</p>
+    <p class="sec-no">03 · How you can help</p>
     <div class="sec-head" data-reveal>
-      <h2 id="h-tl">From 61 to <span id="tl-latest">–</span> in under a week</h2>
-      <p class="lede">Every figure here was said out loud by someone accountable: the provincial Task Force Pawikan, DENR, or a named local group. Tap a point or a row to open the source. Where reports disagree, both are shown.</p>
+      <h2 id="h-help">Six things you can do today</h2>
+      <p class="lede">Most of these cost nothing. The most useful thing anyone can do is report what they see, quickly and accurately, to the people who can act on it.</p>
     </div>
-    <div class="stats" id="stats" data-reveal></div>
-    <div class="chart-card" data-reveal><div id="chart"></div></div>
-    <ol class="tl" id="timeline"></ol>
-  </div>
-</section>
+    <ol class="acts" data-reveal>
+      <li><h3>Found one? Report it</h3><p>Don't touch, move or eat it. Call your town's agriculture office, then tell us here so it goes on the map.</p><a class="go" href="#found">What to do</a></li>
+      <li><h3>At sea? Report what you see</h3><p>Fishers and boat crews: commercial boats, big nets or blasts near Sibuyan matter now. Tell the nearest Coast Guard station or BFAR the time, the place, and send a photo if it's safe.</p></li>
+      <li><h3>Share facts, not rumours</h3><p>DENR has asked people not to spread guesses about the cause. Share this page instead: every line on it links to who said it.</p><button class="go" id="share-btn" type="button">Share this page</button></li>
+      <li><h3>Give to people on the shore</h3><p>Use only the QRs below. Each one has been matched to the group's own official page, and we show you whose account it pays.</p><a class="go" href="#donate">Verified ways to give</a></li>
+      <li><h3>Back the call for boat data</h3><p>Oceana has asked BFAR to release vessel-monitoring data for the Sibuyan Sea, which could settle the leading suspect. House Resolution 1710 asks for a House inquiry. Tell your district representative you support both.</p><a class="go" href="https://ph.oceana.org/press-releases/oceana-calls-on-bfar-to-release-vessels-monitoring-data-and-inspect-fishing-vessels-plying-vicinity-of-sibuyan-sea-where-dead-sea-turtles-were-found/" target="_blank" rel="noopener">Read Oceana's ask</a></li>
+      <li id="act-vol"><h3>Volunteer</h3><p id="vol-text">No volunteer call has been published yet. When the task force asks for hands on the ground, it goes on this page first.</p></li>
+    </ol>
+    <div class="give" id="donate">
+      <h3 class="give-h">Verified ways to give</h3>
+      <p class="lede" style="margin-bottom:32px">Groups responding in Romblon come first, then long-running sea turtle groups. A QR appears here only after a moderator has matched it to the organization's own official page.</p>
+    <div class="warn" data-reveal>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg>
+      <div><b>Before you send money,</b> check that the name under "Pays to" belongs to the organization. We read that name from the QR code itself, so a swapped picture shows up. Fake donation drives appear after every disaster. Never send money to a personal account because of a comment or a DM.</div>
+    </div>
+    <div class="orgs" id="orgs"></div>
 
-<section class="ink" id="map-sec" aria-labelledby="h-map">
-  <div class="wrap">
-    <p class="sec-no">02 · Where they were found</p>
-    <div class="sec-head" data-reveal>
-      <h2 id="h-map">Strandings by town</h2>
-      <p class="lede">Circles grow with the number found in each town. Green dots are community reports a moderator has checked. Town totals come from the latest official breakdown, so they may not add up to the headline while counts are reconciled.</p>
-    </div>
-    <div class="map-grid" data-reveal>
-      <div>
-        <div id="map" role="region" aria-label="Map of strandings"></div>
-        <div class="map-key"><span><i style="background:var(--coral)"></i>Official town count</span><span><i style="background:var(--sea)"></i>Checked community report</span><span><i style="background:var(--sp-leather)"></i>Outside Romblon</span></div>
-      </div>
-      <div>
-        <div class="towns"><table><thead><tr><th>Town</th><th>Found</th></tr></thead><tbody id="town-rows"></tbody></table></div>
-        <p class="src towns-src" id="towns-src"></p>
-      </div>
-    </div>
+    <details class="submit">
+      <summary>Are you an organization helping in Romblon? Add your donation QR</summary>
+      <form class="form" id="org-form">
+        <div class="fgrid">
+          <div class="full"><label for="o-name">Organization name</label><input id="o-name" name="name" required><span class="err">Add the organization's name</span></div>
+          <div class="full"><label for="o-role">What you're doing for the pawikan</label><span class="hint">Patrols, necropsy, rescue, cleanup, research</span><textarea id="o-role" name="role_text" required></textarea><span class="err">Tell people what the money will do</span></div>
+          <div><label for="o-fb">Official Facebook page</label><input id="o-fb" name="facebook" type="url" placeholder="https://facebook.com/…"></div>
+          <div><label for="o-web">Website</label><input id="o-web" name="website" type="url" placeholder="https://…"></div>
+          <div class="full"><label for="o-proof">Link to your official post or page that shows this same QR</label><span class="hint">We publish the QR only after matching it to this link</span><input id="o-proof" name="proof_url" type="url" required placeholder="https://facebook.com/…/posts/…"><span class="err">Add a link to your official post showing the QR</span></div>
+          <div><label for="o-ch">Channel</label><select id="o-ch" name="channel"><option>GCash</option><option>Maya</option><option>Bank (QR Ph / InstaPay)</option><option>Other</option></select></div>
+          <div><label for="o-acct">Account name, as registered</label><input id="o-acct" name="account_name"></div>
+          <div class="full"><label for="o-qr">QR image</label><span class="hint">A screenshot of your QR is fine. We read the payee name from it automatically</span><input id="o-qr" type="file" accept="image/*" required><span class="err">Add the QR image</span>
+            <div class="preview" id="o-prev" hidden><img alt="Your QR"></div><div class="qrread" id="o-read"></div></div>
+          <div><label for="o-cn">Contact person</label><input id="o-cn" name="contact_name" required autocomplete="name"><span class="err">Add a contact person</span></div>
+          <div><label for="o-ci">Their mobile or email</label><span class="hint">Private. Used only to verify you</span><input id="o-ci" name="contact_info" required><span class="err">Add a way to reach you</span></div>
+        </div>
+        <div class="row" style="margin-top:24px"><button class="btn" type="submit">Send for verification</button></div>
+        <div class="msg" id="o-msg" role="status"></div>
+      </form>
+    </details>
   </div>
-</section>
-
-<section id="probe" aria-labelledby="h-probe">
-  <div class="wrap">
-    <p class="sec-no">03 · The investigation</p>
-    <div class="sec-head" data-reveal>
-      <h2 id="h-probe">What we know, and what we're waiting for</h2>
-      <div><p class="status" id="cause-pill">Cause still unknown</p><p class="lede" id="status-text"></p></div>
-    </div>
-    <div class="probe-grid">
-      <div class="species-card" data-reveal>
-        <h3>Species found</h3>
-        <p class="src" id="sp-src"></p>
-        <div id="species"></div>
-      </div>
-      <ol class="facts" id="facts" data-reveal></ol>
-    </div>
   </div>
 </section>
 
@@ -208,41 +229,61 @@
   </div>
 </section>
 
-<section id="donate" aria-labelledby="h-donate">
+<section id="probe" aria-labelledby="h-probe">
   <div class="wrap">
-    <p class="sec-no">05 · How to help</p>
+    <p class="sec-no">05 · The investigation so far</p>
     <div class="sec-head" data-reveal>
-      <h2 id="h-donate">Give to the people on the shore</h2>
-      <p class="lede">Groups responding in Romblon come first, then long-running sea turtle groups. A QR appears here only after a moderator has matched it to the organization's own official page.</p>
+      <h2 id="h-probe">What's been done so far</h2>
+      <p class="lede">Who is investigating, what the necropsies found, and what is still out at the lab. Each line links to where it was reported.</p>
     </div>
-    <div class="warn" data-reveal>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg>
-      <div><b>Before you send money,</b> check that the name under "Pays to" belongs to the organization. We read that name from the QR code itself, so a swapped picture shows up. Fake donation drives appear after every disaster. Never send money to a personal account because of a comment or a DM.</div>
+    <div class="probe-grid">
+      <div class="species-card" data-reveal>
+        <h3>Species found</h3>
+        <p class="src" id="sp-src"></p>
+        <div id="species"></div>
+      </div>
+      <ol class="facts" id="facts" data-reveal></ol>
     </div>
-    <div class="orgs" id="orgs"></div>
-
-    <details class="submit">
-      <summary>Are you an organization helping in Romblon? Add your donation QR</summary>
-      <form class="form" id="org-form">
-        <div class="fgrid">
-          <div class="full"><label for="o-name">Organization name</label><input id="o-name" name="name" required><span class="err">Add the organization's name</span></div>
-          <div class="full"><label for="o-role">What you're doing for the pawikan</label><span class="hint">Patrols, necropsy, rescue, cleanup, research</span><textarea id="o-role" name="role_text" required></textarea><span class="err">Tell people what the money will do</span></div>
-          <div><label for="o-fb">Official Facebook page</label><input id="o-fb" name="facebook" type="url" placeholder="https://facebook.com/…"></div>
-          <div><label for="o-web">Website</label><input id="o-web" name="website" type="url" placeholder="https://…"></div>
-          <div class="full"><label for="o-proof">Link to your official post or page that shows this same QR</label><span class="hint">We publish the QR only after matching it to this link</span><input id="o-proof" name="proof_url" type="url" required placeholder="https://facebook.com/…/posts/…"><span class="err">Add a link to your official post showing the QR</span></div>
-          <div><label for="o-ch">Channel</label><select id="o-ch" name="channel"><option>GCash</option><option>Maya</option><option>Bank (QR Ph / InstaPay)</option><option>Other</option></select></div>
-          <div><label for="o-acct">Account name, as registered</label><input id="o-acct" name="account_name"></div>
-          <div class="full"><label for="o-qr">QR image</label><span class="hint">A screenshot of your QR is fine. We read the payee name from it automatically</span><input id="o-qr" type="file" accept="image/*" required><span class="err">Add the QR image</span>
-            <div class="preview" id="o-prev" hidden><img alt="Your QR"></div><div class="qrread" id="o-read"></div></div>
-          <div><label for="o-cn">Contact person</label><input id="o-cn" name="contact_name" required autocomplete="name"><span class="err">Add a contact person</span></div>
-          <div><label for="o-ci">Their mobile or email</label><span class="hint">Private. Used only to verify you</span><input id="o-ci" name="contact_info" required><span class="err">Add a way to reach you</span></div>
-        </div>
-        <div class="row" style="margin-top:24px"><button class="btn" type="submit">Send for verification</button></div>
-        <div class="msg" id="o-msg" role="status"></div>
-      </form>
-    </details>
   </div>
 </section>
+
+<section class="ink" id="map-sec" aria-labelledby="h-map">
+  <div class="wrap">
+    <p class="sec-no">06 · Where they were found</p>
+    <div class="sec-head" data-reveal>
+      <h2 id="h-map">Strandings by town</h2>
+      <p class="lede">Circles grow with the number found in each town. Green dots are community reports a moderator has checked. Town totals come from the latest official breakdown, so they may not add up to the headline while counts are reconciled.</p>
+    </div>
+    <div class="map-grid" data-reveal>
+      <div>
+        <div id="map" role="region" aria-label="Map of strandings"></div>
+        <div class="map-key"><span><i style="background:var(--coral)"></i>Official town count</span><span><i style="background:var(--sea)"></i>Checked community report</span><span><i style="background:var(--sp-leather)"></i>Outside Romblon</span></div>
+      </div>
+      <div>
+        <div class="towns"><table><thead><tr><th>Town</th><th>Found</th></tr></thead><tbody id="town-rows"></tbody></table></div>
+        <p class="src towns-src" id="towns-src"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="count-sec" aria-labelledby="h-tl">
+  <div class="wrap">
+    <p class="sec-no">07 · The count</p>
+    <div class="sec-head" data-reveal>
+      <h2 id="h-tl">From 61 to <span id="tl-latest">–</span> in under a week</h2>
+      <p class="lede">Every figure here was said out loud by someone accountable: the provincial Task Force Pawikan, DENR, or a named local group. Tap a point or a row to open the source. Where reports disagree, both are shown.</p>
+    </div>
+    <div class="stats" id="stats" data-reveal></div>
+    <div class="chart-card" data-reveal><div id="chart"></div></div>
+    <ol class="tl" id="timeline"></ol>
+  </div>
+</section>
+
+
+
+
+
 </main>
 
 <footer>
@@ -266,6 +307,6 @@
 
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/jsQR.js"></script>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

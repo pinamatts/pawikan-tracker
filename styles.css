@@ -328,3 +328,57 @@ html,body{overflow-x:clip}
   .top .wrap{gap:12px}
   .nav a.cta{margin-left:0;padding:10px 14px}
 }
+
+/* ---------- 01 latest ---------- */
+.feed{list-style:none;padding:0;margin:0;border-top:1px solid var(--hair)}
+.feed li{display:grid;grid-template-columns:120px 1fr;gap:24px;padding:20px 0;border-bottom:1px solid var(--hair)}
+.feed .d{font:400 13px/1.9 var(--mono);color:var(--text-3);font-variant-numeric:tabular-nums}
+.feed li.new .d{color:var(--coral-ink)}
+.feed .t{font-size:18px;line-height:1.55;color:var(--text);max-width:68ch}
+.feed .s{display:block;margin-top:4px;font-size:14px;color:var(--text-3)}
+#feed-more{margin-top:24px}
+@media (max-width:640px){.feed li{grid-template-columns:1fr;gap:4px}}
+
+/* ---------- 02 suspects ---------- */
+.suspects{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.sus{background:var(--ink-2);border:1px solid var(--hair-ink);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:16px}
+.sus h3{font:400 26px/1.15 var(--serif);margin:0;color:var(--on-ink)}
+.chip{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px;border-radius:14px;font:400 12px/1 var(--mono);color:var(--on-ink-2);box-shadow:inset 0 0 0 1px var(--hair-ink)}
+.chip::before{content:"";width:8px;height:8px;border-radius:4px;background:var(--on-ink-3)}
+.chip.lead{color:#f3c3b2;box-shadow:inset 0 0 0 1px rgb(208 97 63 / .5)}
+.chip.lead::before{background:var(--coral)}
+.chip.pending::before{background:var(--sp-hawk)}
+.chip.checking::before{background:#8fc7b5}
+.chip.ruled_out{color:var(--on-ink-3)}
+.chip.ruled_out::before{background:transparent;box-shadow:inset 0 0 0 1px var(--on-ink-3)}
+.chip.confirmed{color:var(--ink-1);background:var(--on-ink);box-shadow:none}
+.chip.confirmed::before{background:var(--coral)}
+.sus .lbl{font:400 12px/1 var(--mono);color:var(--on-ink-3);margin:0 0 8px}
+.sus ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.sus li{font-size:15px;line-height:1.5;color:var(--on-ink-2);padding-left:20px;position:relative}
+.sus li::before{content:"+";position:absolute;left:0;font:400 14px/1.5 var(--mono);color:#8fc7b5}
+.sus .against li::before{content:"–";color:var(--on-ink-3)}
+.sus .next{font-size:15px;line-height:1.5;color:var(--on-ink);margin:0}
+.sus .by{margin-top:auto;padding-top:16px;border-top:1px solid var(--hair-ink);font-size:13px;color:var(--on-ink-3)}
+.sus.big{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:16px 48px;padding:32px;background:var(--ink-3)}
+.sus.big .head{grid-column:1/-1;display:flex;flex-direction:column;gap:12px}
+.sus.big h3{font-size:clamp(32px,3.4vw,44px)}
+.sus.big .by{grid-column:1/-1}
+.sus.is-out{opacity:.6}
+@media (max-width:1000px){.suspects{grid-template-columns:1fr 1fr}}
+@media (max-width:760px){.suspects{grid-template-columns:1fr}.sus.big{grid-template-columns:1fr;padding:24px}}
+
+/* ---------- 03 help ---------- */
+.acts{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;counter-reset:a}
+.acts li{background:var(--sand-1);border:1px solid var(--hair);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:12px}
+.acts li::before{counter-increment:a;content:counter(a,decimal-leading-zero);font:400 13px/1 var(--mono);color:var(--text-3)}
+.acts h3{font:400 26px/1.15 var(--serif);margin:0}
+.acts p{margin:0;color:var(--text-2);font-size:15px;line-height:1.55}
+.acts .go{margin-top:auto;align-self:flex-start;appearance:none;border:0;background:none;padding:8px 0 0;font:500 15px/1.4 var(--sans);color:var(--coral-ink);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.acts .go:hover{color:var(--text)}
+.acts li.on{border-color:rgb(208 97 63 / .45)}
+.give{margin-top:96px;padding-top:48px;border-top:1px solid var(--hair);scroll-margin-top:72px}
+.give-h{font:400 clamp(30px,3.4vw,44px)/1.1 var(--serif);letter-spacing:-.015em;margin:0 0 16px}
+@media (max-width:1000px){.acts{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.acts{grid-template-columns:1fr}}
+section[id]{scroll-margin-top:64px}
